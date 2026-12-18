@@ -15,7 +15,10 @@ _logger = _logger.getChild("cv")
 
 
 class ComputerVision:
-    def __init__(self, cv_values: dict, load_path: str, debug_path: str):
+    def __init__(
+        self, cv_values: dict, load_path: str, debug_path: str, lib_version: int
+    ):
+        self._lib_version = lib_version
         self._load_path = load_path
         self._capture: Capture = None  # type: ignore
         self._rect: Rect = None  # type: ignore
@@ -204,9 +207,12 @@ class ComputerVision:
         template_obj = self._templates[template_name]
         template_img, template_mask = template_obj.scaled_and_filtered(filter)
         if debug:
+            with_mask = template_img.copy()
+            if len(with_mask.shape) == 2:
+                with_mask = cv.cvtColor(with_mask, cv.COLOR_GRAY2RGB)
+            with_mask[template_mask == 0] = (255, 0, 255)
             filter_name = filter.__name__ if filter else ""
-            self._save_image(template_img, f"{template_name} template {filter_name}")
-            self._save_image(template_mask, f"{template_name} mask")
+            self._save_image(with_mask, f"{template_name} template {filter_name}")
 
         if t := template_img.dtype != np.uint8:
             raise Exception(f"Unexpected image type {t}")
@@ -227,22 +233,21 @@ class ComputerVision:
         )
         min_val, max_val, min_loc, max_loc = cv.minMaxLoc(match_results)
 
-        if len(template_img.shape) == 2:
-            channels = 1
-        else:
-            channels = template_img.shape[2]
-
         if template_img.dtype == np.uint8:
             max_channel_val = 255
         else:
             raise Exception(f"Unexpected template dtype: {template_img.dtype}")
 
-        # DEPRECATE LATER
-        max_possible = (
-            template_obj.mask_pixel_count * template_obj._base_image.shape[2] * 255**2
-        )
-        # max_possible = template_obj.mask_pixel_count * channels * max_channel_val**2
+        if self._lib_version <= 3:
+            # This version did not account for filtered templates that had a different number of channels
+            # than the original template image. Deprecated but kept for backwards compatibility
+            n_channels = template_obj._base_image.shape[2]
+        else:
+            n_channels = 1
+            if len(template_img.shape) > 2:
+                n_channels = template_img.shape[2]
 
+        max_possible = template_obj.mask_pixel_count * n_channels * max_channel_val**2
         confidence = 1 - min_val / max_possible
 
         result = {

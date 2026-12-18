@@ -52,7 +52,7 @@ restricted_python_globals["len"] = len
 restricted_python_globals["enumerate"] = enumerate
 restricted_python_globals["_inplacevar_"] = _inplacevar_
 
-CURRENT_PP_SCRIPT_VERSION = 3
+CURRENT_PP_SCRIPT_VERSION = 4
 from pp_script.core import _logger as parent_logger, read_file_at_folder_or_zip
 
 logger = parent_logger.getChild("import")

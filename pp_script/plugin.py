@@ -94,7 +94,12 @@ class Plugin:
             self._event_types[type_key] = EventType(values)
 
         if (cv_values := data.get("cv")) is not None:
-            self._cv = ComputerVision(cv_values, self.PATH, self.DEBUG_FOLDER)
+            self._cv = ComputerVision(
+                cv_values,
+                self.PATH,
+                self.DEBUG_FOLDER,
+                self._lib_version,
+            )
 
         if (pmr_values := data.get("pmr")) is not None:
             self._pmr = ProcessMemoryReader(pmr_values, self._logger)
