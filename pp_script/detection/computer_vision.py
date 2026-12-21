@@ -204,7 +204,10 @@ class ComputerVision:
             region_name=region_name, filter=filter, div=div, debug=debug
         )
 
-        template_obj = self._templates[template_name]
+        template_obj = self._templates.get(template_name, None)
+        if template_obj is None:
+            raise Exception(f"The template named '{template_name}' was not found")
+
         template_img, template_mask = template_obj.scaled_and_filtered(filter)
         if debug:
             with_mask = template_img.copy()
@@ -222,7 +225,7 @@ class ComputerVision:
             or template_img.shape[1] > region_img.shape[1]
         ):
             raise Exception(
-                f"Template doesn't fit the region {template_img.shape[:2][::-1]} -> {region_img.shape[:2][::-1]}"
+                f"The template '{template_name}' (size={template_img.shape[:2][::-1]}) does not fit the region '{region_name}' (size={region_img.shape[:2][::-1]})"
             )
 
         match_results = cv.matchTemplate(
