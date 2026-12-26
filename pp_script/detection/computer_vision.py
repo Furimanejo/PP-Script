@@ -253,15 +253,26 @@ class ComputerVision:
         max_possible = template_obj.mask_pixel_count * n_channels * max_channel_val**2
         confidence = 1 - min_val / max_possible
 
-        result = {
-            "success": confidence >= template_obj.threshold,
-            "region": region_name,
-            "template": template_name,
-            "confidence": confidence,
-            "h_pos_percentage": min_loc[0] / region_img.shape[1],
-            "v_pos_percentage": min_loc[1] / region_img.shape[0],
-        }
-        return result
+        if self._lib_version <= 3:
+            return {
+                "success": confidence >= template_obj.threshold,
+                "region": region_name,
+                "template": template_name,
+                "confidence": confidence,
+                "h_pos_percentage": min_loc[0] / region_img.shape[1],
+                "v_pos_percentage": min_loc[1] / region_img.shape[0],
+            }
+        else:
+            return {
+                "success": confidence >= template_obj.threshold,
+                "region": region_name,
+                "template": template_name,
+                "confidence": round(confidence, 4),
+                "rel_pos": (
+                    round(min_loc[0] / region_img.shape[1], 4),
+                    round(min_loc[1] / region_img.shape[0], 4),
+                ),
+            }
 
     def get_region_fill_ratio(
         self,
